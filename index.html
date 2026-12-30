@@ -1,0 +1,696 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Audio player MBM™</title>
+  <!-- Ícones via FontAwesome para controles de nível profissional -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <style>
+    :root {
+      --bg-dark: #0b0f19;
+      --bg-card: rgba(17, 24, 39, 0.75);
+      --accent-cyan: #2dd4bf;
+      --accent-blue: #0284c7;
+      --text-main: #ffffff;
+      --text-muted: #94a3b8;
+      --border-glass: rgba(255, 255, 255, 0.08);
+      --glass-glow: 0 8px 32px 0 rgba(0, 0, 0, 0.5);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      background: radial-gradient(circle at top, #111e2e 0%, #080b13 100%);
+      color: var(--text-main);
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      min-height: 100vh;
+      padding: 16px;
+      overflow-x: hidden;
+    }
+
+    /* Container principal estilo app mobile profissional */
+    .player-container {
+      background: var(--bg-card);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      width: 100%;
+      max-width: 410px;
+      border-radius: 32px;
+      padding: 28px 24px;
+      border: 1px solid var(--border-glass);
+      box-shadow: var(--glass-glow), inset 0 1px 1px rgba(255, 255, 255, 0.1);
+      text-align: center;
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+    }
+
+    /* Cabeçalho */
+    .header {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .brand-title {
+      font-size: 1.6rem;
+      font-weight: 700;
+      letter-spacing: -0.5px;
+    }
+
+    .brand-title span {
+      background: linear-gradient(135deg, #2dd4bf, #0284c7);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      font-weight: 800;
+    }
+
+    .subtitle {
+      font-size: 0.72rem;
+      color: var(--text-muted);
+      letter-spacing: 2px;
+      text-transform: uppercase;
+      font-weight: 600;
+    }
+
+    /* Ondas sonoras do topo */
+    .mini-wave {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      gap: 3px;
+      height: 16px;
+      margin-top: 4px;
+    }
+
+    .mini-wave span {
+      width: 2px;
+      height: 100%;
+      background: linear-gradient(to top, var(--accent-blue), var(--accent-cyan));
+      border-radius: 2px;
+      animation: wave-pulse 1.2s ease-in-out infinite alternate;
+    }
+
+    .mini-wave span:nth-child(2) { animation-delay: 0.2s; height: 60%; }
+    .mini-wave span:nth-child(3) { animation-delay: 0.4s; height: 40%; }
+    .mini-wave span:nth-child(4) { animation-delay: 0.1s; height: 80%; }
+    .mini-wave span:nth-child(5) { animation-delay: 0.3s; height: 50%; }
+
+    @keyframes wave-pulse {
+      0% { transform: scaleY(0.4); }
+      100% { transform: scaleY(1.1); }
+    }
+
+    /* Botão de Carregar Arquivo */
+    .file-picker-container {
+      position: relative;
+    }
+
+    .file-label {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 5px;
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid rgba(45, 212, 191, 0.25);
+      border-radius: 16px;
+      padding: 14px 20px;
+      cursor: pointer;
+      transition: all 0.25s ease;
+    }
+
+    .file-label:hover {
+      background: rgba(45, 212, 191, 0.08);
+      border-color: var(--accent-cyan);
+      box-shadow: 0 0 15px rgba(45, 212, 191, 0.15);
+    }
+
+    .file-label i {
+      font-size: 1.1rem;
+      color: var(--accent-cyan);
+    }
+
+    .file-label span {
+      font-size: 0.88rem;
+      font-weight: 500;
+      color: var(--text-main);
+    }
+
+    .file-label small {
+      font-size: 0.65rem;
+      color: var(--text-muted);
+    }
+
+    #audioFile {
+      display: none;
+    }
+
+    /* Visualizador Central Vinil/Waveform */
+    .visualizer-wrapper {
+      position: relative;
+      width: 170px;
+      height: 170px;
+      margin: 10px auto;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+    }
+
+    .outer-glow-ring {
+      position: absolute;
+      width: 100%;
+      height: 100%;
+      border-radius: 50%;
+      border: 2px dashed rgba(45, 212, 191, 0.3);
+      animation: rotate-ring 25s linear infinite;
+    }
+
+    .inner-disc {
+      width: 135px;
+      height: 135px;
+      background: radial-gradient(circle, #151f32 30%, #0e1422 100%);
+      border-radius: 50%;
+      border: 4px solid rgba(255, 255, 255, 0.05);
+      box-shadow: 0 0 30px rgba(45, 212, 191, 0.2), inset 0 0 15px rgba(0, 0, 0, 0.8);
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      position: relative;
+    }
+
+    .inner-disc.playing {
+      animation: rotate-ring 12s linear infinite;
+    }
+
+    .disc-icon {
+      color: var(--accent-cyan);
+      font-size: 2.2rem;
+      filter: drop-shadow(0 0 8px rgba(45, 212, 191, 0.6));
+    }
+
+    @keyframes rotate-ring {
+      from { transform: rotate(0deg); }
+      to { transform: rotate(360deg); }
+    }
+
+    /* Onda gráfica decorativa de espectro */
+    .spectrum-wave {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      gap: 2px;
+      height: 24px;
+      margin: 5px 0;
+    }
+
+    .spectrum-wave span {
+      width: 2px;
+      height: 30%;
+      background: rgba(255, 255, 255, 0.15);
+      border-radius: 1px;
+      transition: height 0.15s ease, background 0.3s;
+    }
+
+    .playing-spectrum span {
+      background: linear-gradient(to top, var(--accent-blue), var(--accent-cyan));
+      animation: spectrum-dance 0.8s ease-in-out infinite alternate;
+    }
+
+    @keyframes spectrum-dance {
+      0% { height: 15%; }
+      100% { height: 95%; }
+    }
+
+    /* Faixas de espectro com tempos alternados */
+    .spectrum-wave span:nth-child(even) { animation-duration: 0.6s; }
+    .spectrum-wave span:nth-child(3n) { animation-duration: 0.9s; }
+    .spectrum-wave span:nth-child(4n) { animation-duration: 0.7s; }
+
+    /* Informações da Faixa */
+    .track-info {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .track-title {
+      font-size: 0.98rem;
+      font-weight: 600;
+      color: var(--text-main);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      max-width: 100%;
+    }
+
+    .track-subtitle {
+      font-size: 0.75rem;
+      color: var(--text-muted);
+    }
+
+    /* Barra de Progresso e Tempos */
+    .progress-section {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .progress-bar-container {
+      position: relative;
+      width: 100%;
+      height: 6px;
+      background: rgba(255, 255, 255, 0.08);
+      border-radius: 10px;
+      cursor: pointer;
+    }
+
+    .progress-bar-fill {
+      width: 0%;
+      height: 100%;
+      background: linear-gradient(90deg, var(--accent-blue), var(--accent-cyan));
+      border-radius: 10px;
+      position: relative;
+      transition: width 0.1s linear;
+    }
+
+    .progress-handle {
+      position: absolute;
+      right: -6px;
+      top: 50%;
+      transform: translateY(-50%);
+      width: 12px;
+      height: 12px;
+      background: #ffffff;
+      border: 2px solid var(--accent-cyan);
+      border-radius: 50%;
+      box-shadow: 0 0 8px rgba(45, 212, 191, 0.6);
+      opacity: 0;
+      transition: opacity 0.2s;
+    }
+
+    .progress-bar-container:hover .progress-handle {
+      opacity: 1;
+    }
+
+    .time-indicators {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.72rem;
+      color: var(--text-muted);
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* Controles de Áudio */
+    .controls-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 0 16px;
+      margin: 5px 0;
+    }
+
+    .btn-secondary {
+      background: none;
+      border: none;
+      color: var(--text-muted);
+      font-size: 1.1rem;
+      cursor: pointer;
+      transition: color 0.2s, transform 0.2s;
+      width: 36px;
+      height: 36px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .btn-secondary:hover {
+      color: var(--accent-cyan);
+      transform: scale(1.1);
+    }
+
+    .btn-secondary.active {
+      color: var(--accent-cyan);
+      text-shadow: 0 0 8px rgba(45, 212, 191, 0.5);
+    }
+
+    .btn-play-pause {
+      background: linear-gradient(135deg, var(--accent-cyan), var(--accent-blue));
+      border: none;
+      width: 62px;
+      height: 62px;
+      border-radius: 50%;
+      color: #080b13;
+      font-size: 1.35rem;
+      cursor: pointer;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      box-shadow: 0 0 20px rgba(45, 212, 191, 0.4);
+      transition: all 0.2s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+    }
+
+    .btn-play-pause:hover {
+      transform: scale(1.08);
+      box-shadow: 0 0 25px rgba(45, 212, 191, 0.6);
+    }
+
+    .btn-play-pause:active {
+      transform: scale(0.95);
+    }
+
+    /* Controle de Volume */
+    .volume-section {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 0 8px;
+    }
+
+    .volume-icon {
+      color: var(--text-muted);
+      font-size: 0.9rem;
+      width: 18px;
+      cursor: pointer;
+    }
+
+    .volume-slider-container {
+      flex: 1;
+      height: 5px;
+      background: rgba(255, 255, 255, 0.08);
+      border-radius: 10px;
+      position: relative;
+      cursor: pointer;
+    }
+
+    .volume-slider-fill {
+      width: 70%;
+      height: 100%;
+      background: rgba(255, 255, 255, 0.5);
+      border-radius: 10px;
+      transition: background 0.2s;
+    }
+
+    .volume-slider-container:hover .volume-slider-fill {
+      background: var(--accent-cyan);
+    }
+
+    /* Abas/Botões Utilitários inferiores */
+    .footer-pills {
+      display: flex;
+      justify-content: center;
+      gap: 10px;
+    }
+
+    .pill-btn {
+      background: rgba(255, 255, 255, 0.03);
+      border: 1px solid var(--border-glass);
+      color: var(--text-muted);
+      padding: 8px 16px;
+      border-radius: 20px;
+      font-size: 0.72rem;
+      font-weight: 500;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      transition: all 0.2s ease;
+    }
+
+    .pill-btn:hover {
+      background: rgba(255, 255, 255, 0.08);
+      color: var(--text-main);
+      border-color: rgba(255, 255, 255, 0.2);
+    }
+
+    /* Versão do rodapé */
+    .engine-footer {
+      font-size: 0.62rem;
+      color: rgba(255, 255, 255, 0.25);
+      letter-spacing: 0.5px;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="player-container">
+    <!-- Cabeçalho -->
+    <div class="header">
+      <div class="brand-title">Audio player <span>MBM™</span></div>
+      <div class="subtitle">Leitor de Áudio Profissional</div>
+      <div class="mini-wave">
+        <span></span><span></span><span></span><span></span><span></span>
+      </div>
+    </div>
+
+    <!-- Seletor de Arquivos -->
+    <div class="file-picker-container">
+      <label for="audioFile" class="file-label">
+        <i class="fa-solid fa-folder-open"></i>
+        <span>Carregar arquivo de áudio</span>
+        <small>Formatos suportados: MP3, WAV, M4A, FLAC</small>
+      </label>
+      <input type="file" id="audioFile" accept="audio/*">
+    </div>
+
+    <!-- Visualizador Central de Disco / Ondas -->
+    <div class="visualizer-wrapper">
+      <div class="outer-glow-ring"></div>
+      <div class="inner-disc" id="disc">
+        <i class="fa-solid fa-compact-disc disc-icon"></i>
+      </div>
+    </div>
+
+    <!-- Onda do espectro de áudio -->
+    <div class="spectrum-wave" id="spectrum">
+      <span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span>
+    </div>
+
+    <!-- Info da Música -->
+    <div class="track-info">
+      <div class="track-title" id="trackTitle">Nenhuma faixa selecionada</div>
+      <div class="track-subtitle" id="trackSubtitle">Selecione uma faixa para reproduzir</div>
+    </div>
+
+    <!-- Barra de Progresso -->
+    <div class="progress-section">
+      <div class="progress-bar-container" id="progressContainer">
+        <div class="progress-bar-fill" id="progressBarFill">
+          <div class="progress-handle"></div>
+        </div>
+      </div>
+      <div class="time-indicators">
+        <span id="timeCurrent">00:00</span>
+        <span id="timeTotal">00:00</span>
+      </div>
+    </div>
+
+    <!-- Controles -->
+    <div class="controls-row">
+      <button class="btn-secondary" id="btnShuffle" title="Ordem aleatória">
+        <i class="fa-solid fa-shuffle"></i>
+      </button>
+      <button class="btn-secondary" id="btnPrev" title="Anterior">
+        <i class="fa-solid fa-backward-step"></i>
+      </button>
+      <button class="btn-play-pause" id="btnPlayPause" title="Reproduzir / Pausar">
+        <i class="fa-solid fa-play" id="playIcon"></i>
+      </button>
+      <button class="btn-secondary" id="btnNext" title="Próximo">
+        <i class="fa-solid fa-forward-step"></i>
+      </button>
+      <button class="btn-secondary" id="btnRepeat" title="Repetir">
+        <i class="fa-solid fa-repeat"></i>
+      </button>
+    </div>
+
+    <!-- Volume -->
+    <div class="volume-section">
+      <i class="fa-solid fa-volume-high volume-icon" id="volumeIcon"></i>
+      <div class="volume-slider-container" id="volumeContainer">
+        <div class="volume-slider-fill" id="volumeFill" style="width: 70%;"></div>
+      </div>
+    </div>
+
+    <!-- Botões Utilitários -->
+    <div class="footer-pills">
+      <button class="pill-btn"><i class="fa-solid fa-sliders"></i> Equalizador</button>
+      <button class="pill-btn"><i class="fa-solid fa-list-ul"></i> Lista de Reprodução</button>
+    </div>
+
+    <!-- Rodapé -->
+    <div class="engine-footer">
+      MBM™ Audio Player Engine v1.0
+    </div>
+  </div>
+
+  <!-- Elemento de áudio em segundo plano -->
+  <audio id="audioEngine"></audio>
+
+  <script>
+    const audioFile = document.getElementById('audioFile');
+    const audioEngine = document.getElementById('audioEngine');
+    const btnPlayPause = document.getElementById('btnPlayPause');
+    const playIcon = document.getElementById('playIcon');
+    const disc = document.getElementById('disc');
+    const spectrum = document.getElementById('spectrum');
+    const trackTitle = document.getElementById('trackTitle');
+    const trackSubtitle = document.getElementById('trackSubtitle');
+    
+    const progressContainer = document.getElementById('progressContainer');
+    const progressBarFill = document.getElementById('progressBarFill');
+    const timeCurrent = document.getElementById('timeCurrent');
+    const timeTotal = document.getElementById('timeTotal');
+
+    const volumeContainer = document.getElementById('volumeContainer');
+    const volumeFill = document.getElementById('volumeFill');
+    const volumeIcon = document.getElementById('volumeIcon');
+
+    const btnShuffle = document.getElementById('btnShuffle');
+    const btnRepeat = document.getElementById('btnRepeat');
+
+    let isPlaying = false;
+    let isShuffle = false;
+    let isRepeat = false;
+
+    // Carregar o arquivo
+    audioFile.addEventListener('change', (e) => {
+      const file = e.target.files[0];
+      if (file) {
+        const fileURL = URL.createObjectURL(file);
+        audioEngine.src = fileURL;
+        
+        // Limpa extensão do nome
+        const cleanName = file.name.substring(0, file.name.lastIndexOf('.')) || file.name;
+        trackTitle.textContent = cleanName;
+        trackSubtitle.textContent = "Áudio Local";
+        
+        playAudio();
+      }
+    });
+
+    // Play / Pause
+    btnPlayPause.addEventListener('click', () => {
+      if (!audioEngine.src) return;
+      if (isPlaying) {
+        pauseAudio();
+      } else {
+        playAudio();
+      }
+    });
+
+    function playAudio() {
+      if (!audioEngine.src) return;
+      audioEngine.play().then(() => {
+        isPlaying = true;
+        playIcon.className = "fa-solid fa-pause";
+        disc.classList.add('playing');
+        spectrum.classList.add('playing-spectrum');
+      }).catch(err => console.log("Erro ao reproduzir:", err));
+    }
+
+    function pauseAudio() {
+      audioEngine.pause();
+      isPlaying = false;
+      playIcon.className = "fa-solid fa-play";
+      disc.classList.remove('playing');
+      spectrum.classList.remove('playing-spectrum');
+    }
+
+    // Formatar tempo MM:SS
+    function formatTime(seconds) {
+      if (isNaN(seconds)) return "00:00";
+      const m = Math.floor(seconds / 60);
+      const s = Math.floor(seconds % 60);
+      return `${m < 10 ? '0' : ''}${m}:${s < 10 ? '0' : ''}${s}`;
+    }
+
+    // Atualizar Metadados
+    audioEngine.addEventListener('loadedmetadata', () => {
+      timeTotal.textContent = formatTime(audioEngine.duration);
+    });
+
+    // Atualizar Progresso
+    audioEngine.addEventListener('timeupdate', () => {
+      if (audioEngine.duration) {
+        const percentage = (audioEngine.currentTime / audioEngine.duration) * 100;
+        progressBarFill.style.width = `${percentage}%`;
+        timeCurrent.textContent = formatTime(audioEngine.currentTime);
+      }
+    });
+
+    // Navegar pela barra de progresso ao clicar
+    progressContainer.addEventListener('click', (e) => {
+      if (!audioEngine.duration) return;
+      const rect = progressContainer.getBoundingClientRect();
+      const clickX = e.clientX - rect.left;
+      const width = rect.width;
+      const clickPercent = clickX / width;
+      audioEngine.currentTime = clickPercent * audioEngine.duration;
+    });
+
+    // Controle de Volume por clique/arrasto
+    function setVolume(e) {
+      const rect = volumeContainer.getBoundingClientRect();
+      const clickX = e.clientX - rect.left;
+      const width = rect.width;
+      let vol = Math.max(0, Math.min(1, clickX / width));
+      audioEngine.volume = vol;
+      volumeFill.style.width = `${vol * 100}%`;
+
+      if (vol === 0) {
+        volumeIcon.className = "fa-solid fa-volume-xmark";
+      } else if (vol < 0.4) {
+        volumeIcon.className = "fa-solid fa-volume-low";
+      } else {
+        volumeIcon.className = "fa-solid fa-volume-high";
+      }
+    }
+
+    volumeContainer.addEventListener('click', setVolume);
+
+    // Mute rápido
+    volumeIcon.addEventListener('click', () => {
+      if (audioEngine.volume > 0) {
+        audioEngine.volume = 0;
+        volumeFill.style.width = "0%";
+        volumeIcon.className = "fa-solid fa-volume-xmark";
+      } else {
+        audioEngine.volume = 0.7;
+        volumeFill.style.width = "70%";
+        volumeIcon.className = "fa-solid fa-volume-high";
+      }
+    });
+
+    // Toggle de botões adicionais
+    btnShuffle.addEventListener('click', () => {
+      isShuffle = !isShuffle;
+      btnShuffle.classList.toggle('active', isShuffle);
+    });
+
+    btnRepeat.addEventListener('click', () => {
+      isRepeat = !isRepeat;
+      btnRepeat.classList.toggle('active', isRepeat);
+      audioEngine.loop = isRepeat;
+    });
+
+    // Quando o áudio termina
+    audioEngine.addEventListener('ended', () => {
+      if (!isRepeat) {
+        pauseAudio();
+        progressBarFill.style.width = "0%";
+        timeCurrent.textContent = "00:00";
+      }
+    });
+  </script>
+</body>
+</html>
