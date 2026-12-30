@@ -1,0 +1,1075 @@
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Audio Player MBM™</title>
+<style>
+  /* ================= VARIÁVEIS DE TEMA ================= */
+  :root {
+    --bg: #121212;
+    --card: #1e1e1e;
+    --text: #ffffff;
+    --text-muted: #aaaaaa;
+    --accent: #1db954;
+    --disc-border: #333333;
+    --disc-glow: rgba(29, 185, 84, 0.25);
+    --list-active-bg: rgba(29, 185, 84, 0.15);
+    --eq-track: #333333;
+    --btn-bg: #2a2a2a;
+  }
+
+  /* Tema Premium 1: Neon Pulse */
+  body.theme-neon {
+    --bg: #070214;
+    --card: #12082a;
+    --text: #f0e6ff;
+    --text-muted: #9e8cb9;
+    --accent: #ff007f;
+    --disc-border: #00f0ff;
+    --disc-glow: rgba(255, 0, 127, 0.6);
+    --list-active-bg: linear-gradient(90deg, rgba(255,0,127,0.25), rgba(0,240,255,0.1));
+    --eq-track: #26124f;
+    --btn-bg: #1f0e42;
+  }
+
+  /* Tema Premium 2: Gold Luxury */
+  body.theme-gold {
+    --bg: #0d0b06;
+    --card: #1c180d;
+    --text: #fff5d6;
+    --text-muted: #b5a67c;
+    --accent: #f5c518;
+    --disc-border: #d4af37;
+    --disc-glow: rgba(245, 197, 24, 0.5);
+    --list-active-bg: rgba(245, 197, 24, 0.18);
+    --eq-track: #362f1a;
+    --btn-bg: #2b2412;
+  }
+
+  /* Tema Premium 3: Ocean Cyber */
+  body.theme-cyber {
+    --bg: #031016;
+    --card: #081e29;
+    --text: #e0faff;
+    --text-muted: #76a6b5;
+    --accent: #00e5ff;
+    --disc-border: #00ffa6;
+    --disc-glow: rgba(0, 229, 255, 0.5);
+    --list-active-bg: rgba(0, 229, 255, 0.18);
+    --eq-track: #0f3342;
+    --btn-bg: #0c2b38;
+  }
+
+  /* ================= ESTILO GERAL (LEVE) ================= */
+  * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, sans-serif; -webkit-tap-highlight-color: transparent; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    min-height: 100vh;
+    padding: 12px;
+    transition: background 0.3s ease, color 0.3s ease;
+  }
+
+  .player-container {
+    background: var(--card);
+    width: 100%;
+    max-width: 400px;
+    border-radius: 24px;
+    padding: 20px;
+    box-shadow: 0 12px 35px rgba(0,0,0,0.6);
+    position: relative;
+    overflow: hidden;
+  }
+
+  /* Header */
+  .header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 14px;
+  }
+  .header h1 { font-size: 14px; letter-spacing: 1px; color: var(--accent); text-transform: uppercase; }
+  .tm-sup { font-size: 9px; vertical-align: super; margin-left: 1px; }
+  .icon-btn {
+    background: var(--btn-bg);
+    color: var(--text);
+    border: none;
+    padding: 8px 12px;
+    border-radius: 12px;
+    font-size: 13px;
+    cursor: pointer;
+    font-weight: 600;
+  }
+  .icon-btn.active { background: var(--accent); color: #000; }
+
+  /* Área do Disco & Aura */
+  .disc-wrapper {
+    position: relative;
+    width: 220px;
+    height: 220px;
+    margin: 10px auto 16px;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    cursor: pointer;
+  }
+
+  #visualizer-canvas {
+    position: absolute;
+    width: 220px;
+    height: 220px;
+    top: 0;
+    left: 0;
+    pointer-events: none;
+    z-index: 1;
+  }
+
+  .disc {
+    width: 165px;
+    height: 165px;
+    border-radius: 50%;
+    background: radial-gradient(circle, var(--card) 22%, #0a0a0a 68%, var(--disc-border) 100%);
+    border: 3px solid var(--disc-border);
+    box-shadow: 0 0 25px var(--disc-glow);
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    position: relative;
+    z-index: 2;
+    animation: spin 10s linear infinite;
+    animation-play-state: paused;
+    transition: box-shadow 0.2s ease;
+  }
+  .disc.playing { animation-play-state: running; }
+
+  body.theme-neon .disc.playing,
+  body.theme-gold .disc.playing,
+  body.theme-cyber .disc.playing {
+    animation: spin 10s linear infinite, colorPulse 4s ease-in-out infinite alternate;
+  }
+
+  @keyframes spin {
+    from { transform: rotate(0deg); }
+    to { transform: rotate(360deg); }
+  }
+  @keyframes colorPulse {
+    0% { filter: hue-rotate(0deg); }
+    100% { filter: hue-rotate(55deg); }
+  }
+
+  .disc-center-dot {
+    width: 26px;
+    height: 26px;
+    border-radius: 50%;
+    background: var(--bg);
+    border: 2px solid var(--accent);
+    position: absolute;
+    z-index: 4;
+  }
+
+  /* Texto em Arco SVG Duplicado */
+  .disc-svg {
+    width: 100%;
+    height: 100%;
+    position: absolute;
+    top: 0;
+    left: 0;
+    pointer-events: none;
+  }
+  .disc-svg text {
+    fill: var(--text);
+    font-size: 8px;
+    font-weight: 700;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+  }
+
+  .fx-badge {
+    text-align: center;
+    font-size: 11px;
+    color: var(--text-muted);
+    margin-bottom: 10px;
+  }
+
+  /* Info da Música */
+  .track-info { text-align: center; margin-bottom: 14px; }
+  .track-title { font-size: 16px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .track-sub { font-size: 12px; color: var(--text-muted); margin-top: 3px; }
+
+  /* Progresso */
+  .progress-row { display: flex; align-items: center; gap: 8px; margin-bottom: 16px; font-size: 11px; color: var(--text-muted); }
+  input[type="range"] {
+    -webkit-appearance: none;
+    appearance: none;
+    background: var(--eq-track);
+    height: 6px;
+    border-radius: 4px;
+    outline: none;
+    flex: 1;
+  }
+  input[type="range"]::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    width: 15px;
+    height: 15px;
+    border-radius: 50%;
+    background: var(--accent);
+    cursor: pointer;
+  }
+
+  /* Controlos Principais */
+  .controls {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 16px;
+  }
+  .ctrl-btn {
+    background: var(--btn-bg);
+    color: var(--text);
+    border: none;
+    width: 44px;
+    height: 44px;
+    border-radius: 50%;
+    font-size: 16px;
+    cursor: pointer;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+  }
+  .ctrl-btn.play-btn {
+    width: 58px;
+    height: 58px;
+    background: var(--accent);
+    color: #000;
+    font-size: 22px;
+    font-weight: bold;
+  }
+  .ctrl-btn.mode-active { color: var(--accent); border: 1px solid var(--accent); }
+
+  /* Volume */
+  .volume-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 16px;
+    font-size: 14px;
+  }
+
+  /* Ações Inferiores */
+  .bottom-actions {
+    display: flex;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  .file-label {
+    flex: 1;
+    background: var(--btn-bg);
+    color: var(--text);
+    text-align: center;
+    padding: 10px;
+    border-radius: 12px;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  #file-input { display: none; }
+
+  /* Painéis */
+  .panel {
+    display: none;
+    margin-top: 16px;
+    background: rgba(0,0,0,0.3);
+    border: 1px solid rgba(255,255,255,0.08);
+    border-radius: 16px;
+    padding: 14px;
+    max-height: 280px;
+    overflow-y: auto;
+  }
+  .panel.open { display: block; }
+  .panel-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 12px;
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--accent);
+  }
+
+  /* Equalizador */
+  .eq-band { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; font-size: 12px; }
+  .eq-band span { width: 45px; color: var(--text-muted); }
+
+  /* Playlist + Efeito LED Suave (Premium) */
+  .playlist-item {
+    padding: 9px 10px;
+    border-radius: 10px;
+    font-size: 13px;
+    cursor: pointer;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 6px;
+    background: rgba(255,255,255,0.03);
+    position: relative;
+    transition: all 0.25s ease;
+  }
+  .playlist-item.active {
+    background: var(--list-active-bg);
+    border-left: 3px solid var(--accent);
+    font-weight: 700;
+  }
+  /* Pequenos LEDs suaves a circular quando Premium está ativo */
+  body.is-premium .playlist-item {
+    border: 1px solid rgba(255,255,255,0.06);
+    box-shadow: inset 0 0 6px rgba(255,255,255,0.02);
+  }
+  body.is-premium .playlist-item.active {
+    border: 1px solid var(--accent);
+    box-shadow: 0 0 8px var(--disc-glow), inset 0 0 6px var(--disc-glow);
+    animation: ledBreath 2.4s ease-in-out infinite alternate;
+  }
+  @keyframes ledBreath {
+    0% { box-shadow: 0 0 4px var(--disc-glow); }
+    100% { box-shadow: 0 0 12px var(--accent); }
+  }
+  .led-dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: var(--accent);
+    box-shadow: 0 0 6px var(--accent);
+    margin-right: 6px;
+    display: none;
+  }
+  body.is-premium .playlist-item .led-dot { display: inline-block; }
+
+  /* Temas / Pagamento */
+  .theme-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 12px; }
+  .theme-card {
+    background: var(--btn-bg);
+    border: 1px solid transparent;
+    border-radius: 12px;
+    padding: 10px;
+    font-size: 12px;
+    text-align: center;
+    cursor: pointer;
+    color: var(--text);
+  }
+  .theme-card.active { border-color: var(--accent); }
+  .lock-tag { font-size: 10px; color: var(--accent); display: block; margin-top: 4px; }
+
+  .pay-box {
+    background: rgba(255,255,255,0.04);
+    border-radius: 12px;
+    padding: 10px;
+    font-size: 11px;
+    color: var(--text-muted);
+    border: 1px dashed var(--accent);
+  }
+  .pay-box strong { color: var(--text); }
+  .input-field {
+    width: 100%;
+    padding: 8px 10px;
+    border-radius: 8px;
+    border: 1px solid rgba(255,255,255,0.15);
+    background: rgba(0,0,0,0.4);
+    color: var(--text);
+    font-size: 12px;
+    margin-top: 6px;
+  }
+
+  /* Rodapé Copyright (Gatilho oculto ADM) */
+  .footer-copy {
+    text-align: center;
+    font-size: 11px;
+    color: var(--text-muted);
+    margin-top: 14px;
+    user-select: none;
+  }
+  #adm-trigger {
+    cursor: pointer;
+    padding: 2px 4px;
+    font-weight: 700;
+  }
+
+  /* Modal / Painel ADM */
+  .adm-overlay {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.85);
+    z-index: 999;
+    justify-content: center;
+    align-items: center;
+    padding: 14px;
+  }
+  .adm-overlay.open { display: flex; }
+  .adm-box {
+    background: #161616;
+    border: 1px solid var(--accent);
+    border-radius: 20px;
+    width: 100%;
+    max-width: 380px;
+    max-height: 90vh;
+    overflow-y: auto;
+    padding: 18px;
+    color: #fff;
+  }
+  .adm-req-card {
+    background: rgba(255,255,255,0.05);
+    border-radius: 10px;
+    padding: 10px;
+    margin-bottom: 10px;
+    font-size: 11px;
+  }
+  .adm-req-card img {
+    max-width: 100%;
+    border-radius: 8px;
+    margin-top: 6px;
+    max-height: 150px;
+    object-fit: contain;
+    background: #000;
+  }
+  /* Botão discreto de 4 cliques para trocar PIN */
+  #pin-toggle-secret {
+    font-size: 10px;
+    color: #444;
+    cursor: pointer;
+    user-select: none;
+    margin-top: 12px;
+    display: inline-block;
+  }
+</style>
+</head>
+<body>
+
+<div class="player-container">
+  <!-- Cabeçalho -->
+  <div class="header">
+    <h1>Audio Player MBM<span class="tm-sup">™</span></h1>
+    <button class="icon-btn" id="btn-themes">🎨 Temas</button>
+  </div>
+
+  <!-- Disco & Aura -->
+  <div class="disc-wrapper" id="disc-area" title="Toca para mudar a aura">
+    <canvas id="visualizer-canvas" width="220" height="220"></canvas>
+    <div class="disc" id="disc">
+      <svg class="disc-svg" viewBox="0 0 200 200">
+        <defs>
+          <path id="topArc" d="M 30,100 A 70,70 0 0,1 170,100" />
+          <path id="bottomArc" d="M 170,100 A 70,70 0 0,1 30,100" />
+        </defs>
+        <text>
+          <textPath href="#topArc" startOffset="50%" text-anchor="middle">Audio Player MBM™</textPath>
+        </text>
+        <text>
+          <textPath href="#bottomArc" startOffset="50%" text-anchor="middle">Audio Player MBM™</textPath>
+        </text>
+      </svg>
+      <div class="disc-center-dot"></div>
+    </div>
+  </div>
+  <div class="fx-badge" id="fx-label">Aura: Suave (toca no disco p/ mudar)</div>
+
+  <!-- Info da Música -->
+  <div class="track-info">
+    <div class="track-title" id="track-title">Nenhuma música carregada</div>
+    <div class="track-sub" id="track-sub">Carrega um ficheiro de áudio abaixo</div>
+  </div>
+
+  <!-- Barra de Progresso -->
+  <div class="progress-row">
+    <span id="current-time">0:00</span>
+    <input type="range" id="seek-slider" min="0" max="100" value="0">
+    <span id="duration-time">0:00</span>
+  </div>
+
+  <!-- Controlos Principais -->
+  <div class="controls">
+    <button class="ctrl-btn" id="btn-repeat" title="Repetir">🔁</button>
+    <button class="ctrl-btn" id="btn-prev" title="Anterior">⏮</button>
+    <button class="ctrl-btn play-btn" id="btn-play" title="Tocar / Pausar">▶</button>
+    <button class="ctrl-btn" id="btn-next" title="Próxima">⏭</button>
+    <button class="ctrl-btn" id="btn-eq" title="Equalizador">🎚</button>
+  </div>
+
+  <!-- Controlo de Volume (0 a 100%) -->
+  <div class="volume-row">
+    <span>🔊</span>
+    <input type="range" id="volume-slider" min="0" max="1" step="0.01" value="1">
+    <span id="volume-pct" style="font-size:11px; width:32px; text-align:right;">100%</span>
+  </div>
+
+  <!-- Ações Inferiores -->
+  <div class="bottom-actions">
+    <label class="file-label" for="file-input">➕ Carregar Áudio</label>
+    <input type="file" id="file-input" accept="audio/*" multiple>
+    <button class="icon-btn" id="btn-playlist">📋 Lista (<span id="list-count">0</span>)</button>
+  </div>
+
+  <!-- Painel: Equalizador -->
+  <div class="panel" id="panel-eq">
+    <div class="panel-header">
+      <span>Equalizador</span>
+      <button class="icon-btn" id="eq-reset" style="padding:4px 8px; font-size:11px;">Reset</button>
+    </div>
+    <div class="eq-band"><span>Bass</span><input type="range" id="eq-low" min="-12" max="12" value="0" step="1"><span id="val-low">0dB</span></div>
+    <div class="eq-band"><span>Mid</span><input type="range" id="eq-mid" min="-12" max="12" value="0" step="1"><span id="val-mid">0dB</span></div>
+    <div class="eq-band"><span>Treble</span><input type="range" id="eq-high" min="-12" max="12" value="0" step="1"><span id="val-high">0dB</span></div>
+  </div>
+
+  <!-- Painel: Playlist -->
+  <div class="panel" id="panel-playlist">
+    <div class="panel-header">
+      <span>Lista de Reprodução</span>
+    </div>
+    <div id="playlist-container" style="font-size:12px; color:var(--text-muted);">
+      Ainda sem músicas. Usa "Carregar Áudio".
+    </div>
+  </div>
+
+  <!-- Painel: Temas & Pagamento Premium -->
+  <div class="panel" id="panel-themes">
+    <div class="panel-header">
+      <span>Temas</span>
+      <span id="premium-status-badge" style="font-size:10px; color:var(--text-muted);">Plano: Básico</span>
+    </div>
+    <div class="theme-grid">
+      <button class="theme-card active" data-theme="default">Básico<span class="lock-tag">Grátis</span></button>
+      <button class="theme-card" data-theme="theme-neon" data-premium="true">Neon Pulse<span class="lock-tag">🔒 Premium</span></button>
+      <button class="theme-card" data-theme="theme-gold" data-premium="true">Gold Luxury<span class="lock-tag">🔒 Premium</span></button>
+      <button class="theme-card" data-theme="theme-cyber" data-premium="true">Ocean Cyber<span class="lock-tag">🔒 Premium</span></button>
+    </div>
+
+    <div class="pay-box" id="pay-section">
+      <strong>Desbloquear Premium</strong><br>
+      ID deste dispositivo: <strong id="display-device-id">---</strong><br>
+      Envia comprovativo (M-Pesa / e-Mola) em nome de <strong>Michael Mambo</strong> para ativação automática após aprovação do ADM:
+      <input type="text" class="input-field" id="pay-msg" placeholder="Teu nome / nota do pagamento">
+      <input type="file" class="input-field" id="pay-screenshot" accept="image/*">
+      <button class="icon-btn" id="btn-send-proof" style="width:100%; margin-top:8px; background:var(--accent); color:#000;">Enviar Comprovativo ao ADM</button>
+      <div id="proof-feedback" style="margin-top:6px; font-size:10px; color:var(--accent);"></div>
+    </div>
+  </div>
+
+  <!-- Rodapé Copyright (6 cliques no © abrem o ADM) -->
+  <div class="footer-copy">
+    <span id="adm-trigger">©</span> 2026 Audio Player MBM<span class="tm-sup">™</span>
+  </div>
+</div>
+
+<!-- ================= PAINEL OCULTO DO ADMINISTRADOR ================= -->
+<div class="adm-overlay" id="adm-overlay">
+  <div class="adm-box">
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
+      <strong style="color:var(--accent); font-size:14px;">Painel ADM</strong>
+      <button class="icon-btn" id="btn-close-adm" style="padding:4px 10px;">✕</button>
+    </div>
+
+    <!-- Tela de Login por PIN -->
+    <div id="adm-login-view">
+      <p style="font-size:12px; color:#bbb; margin-bottom:8px;">Introduz o PIN de 12 dígitos:</p>
+      <input type="password" class="input-field" id="adm-pin-input" maxlength="12" placeholder="PIN (12 dígitos)">
+      <button class="icon-btn" id="btn-adm-login" style="width:100%; margin-top:10px; background:var(--accent); color:#000;">Entrar</button>
+      <div id="adm-login-error" style="color:#ff5252; font-size:11px; margin-top:6px;"></div>
+    </div>
+
+    <!-- Área Interna ADM -->
+    <div id="adm-dashboard-view" style="display:none;">
+      <p style="font-size:11px; color:#aaa; margin-bottom:8px;">Pedidos de ativação Premium:</p>
+      <div id="adm-requests-list"></div>
+
+      <hr style="border-color:rgba(255,255,255,0.1); margin:12px 0;">
+
+      <!-- Ativação/Desativação rápida local -->
+      <div style="display:flex; gap:6px;">
+        <button class="icon-btn" id="btn-adm-lock-premium" style="flex:1; font-size:11px;">Bloquear neste aparelho</button>
+      </div>
+
+      <!-- Botão discreto de 4 cliques para habilitar/desabilitar troca de PIN -->
+      <div style="text-align:center;">
+        <span id="pin-toggle-secret">••• config •••</span>
+      </div>
+
+      <div id="pin-change-box" style="display:none; margin-top:10px; background:rgba(255,255,255,0.04); padding:10px; border-radius:10px;">
+        <p style="font-size:11px; color:var(--accent); margin-bottom:6px;">Alterar PIN de 12 dígitos:</p>
+        <input type="password" class="input-field" id="new-pin-input" maxlength="12" placeholder="Novo PIN (12 dígitos)">
+        <button class="icon-btn" id="btn-save-new-pin" style="width:100%; margin-top:8px; background:var(--accent); color:#000;">Guardar Novo PIN</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<audio id="audio" crossorigin="anonymous"></audio>
+
+<script>
+  const audio = document.getElementById('audio');
+  const disc = document.getElementById('disc');
+  const discArea = document.getElementById('disc-area');
+  const fxLabel = document.getElementById('fx-label');
+  const canvas = document.getElementById('visualizer-canvas');
+  const ctx = canvas.getContext('2d');
+
+  const btnPlay = document.getElementById('btn-play');
+  const btnPrev = document.getElementById('btn-prev');
+  const btnNext = document.getElementById('btn-next');
+  const btnRepeat = document.getElementById('btn-repeat');
+  const btnEq = document.getElementById('btn-eq');
+  const btnPlaylist = document.getElementById('btn-playlist');
+  const btnThemes = document.getElementById('btn-themes');
+
+  const panelEq = document.getElementById('panel-eq');
+  const panelPlaylist = document.getElementById('panel-playlist');
+  const panelThemes = document.getElementById('panel-themes');
+
+  const seekSlider = document.getElementById('seek-slider');
+  const currentTimeEl = document.getElementById('current-time');
+  const durationTimeEl = document.getElementById('duration-time');
+  const volumeSlider = document.getElementById('volume-slider');
+  const volumePct = document.getElementById('volume-pct');
+
+  const fileInput = document.getElementById('file-input');
+  const playlistContainer = document.getElementById('playlist-container');
+  const listCount = document.getElementById('list-count');
+  const trackTitle = document.getElementById('track-title');
+  const trackSub = document.getElementById('track-sub');
+
+  // ================= IDENTIFICADOR DO DISPOSITIVO & ESTADO =================
+  const DEVICE_KEY = 'mbm_device_id';
+  const PREMIUM_KEY = 'mbm_premium_devices';
+  const REQUESTS_KEY = 'mbm_payment_requests';
+  const PIN_KEY = 'mbm_adm_pin';
+  const DEFAULT_PIN = '224466881100'; // PIN padrão de 12 dígitos
+
+  let deviceId = localStorage.getItem(DEVICE_KEY);
+  if (!deviceId) {
+    deviceId = 'MBM-' + Math.random().toString(36).substring(2, 8).toUpperCase();
+    localStorage.setItem(DEVICE_KEY, deviceId);
+  }
+  document.getElementById('display-device-id').textContent = deviceId;
+
+  function getApprovedDevices() {
+    try { return JSON.parse(localStorage.getItem(PREMIUM_KEY) || '[]'); } catch { return []; }
+  }
+  function isDevicePremium() {
+    return getApprovedDevices().includes(deviceId);
+  }
+
+  let playlist = [];
+  let currentIndex = -1;
+  let repeatMode = 0; // 0: Off, 1: Lista cíclica, 2: Repetir 1
+  let isPremium = isDevicePremium();
+  let fxMode = 0; // 0: Aura Suave, 1: Aura Intensa, 2: Dupla Aura (Premium)
+
+  // Web Audio API
+  let audioCtx, analyser, source, lowFilter, midFilter, highFilter, dataArray;
+  let audioInitialized = false;
+
+  function initAudioEngine() {
+    if (audioInitialized) return;
+    const AudioContext = window.AudioContext || window.webkitAudioContext;
+    audioCtx = new AudioContext();
+    analyser = audioCtx.createAnalyser();
+    analyser.fftSize = 64;
+
+    lowFilter = audioCtx.createBiquadFilter();
+    lowFilter.type = 'lowshelf';
+    lowFilter.frequency.value = 200;
+
+    midFilter = audioCtx.createBiquadFilter();
+    midFilter.type = 'peaking';
+    midFilter.frequency.value = 1000;
+    midFilter.Q.value = 1;
+
+    highFilter = audioCtx.createBiquadFilter();
+    highFilter.type = 'highshelf';
+    highFilter.frequency.value = 3000;
+
+    source = audioCtx.createMediaElementSource(audio);
+    source.connect(lowFilter);
+    lowFilter.connect(midFilter);
+    midFilter.connect(highFilter);
+    highFilter.connect(analyser);
+    analyser.connect(audioCtx.destination);
+
+    dataArray = new Uint8Array(analyser.frequencyBinCount);
+    audioInitialized = true;
+    drawVisualizer();
+  }
+
+  // Visualizador: Aura Luminosa Circular (sem picos)
+  function drawVisualizer() {
+    requestAnimationFrame(drawVisualizer);
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    if (!analyser) return;
+
+    analyser.getByteFrequencyData(dataArray);
+    const accent = getComputedStyle(document.body).getPropertyValue('--accent').trim();
+    const cx = canvas.width / 2;
+    const cy = canvas.height / 2;
+    const avg = dataArray.reduce((a, b) => a + b, 0) / dataArray.length;
+    const norm = avg / 255;
+
+    if (fxMode === 0) {
+      // Aura 1: Halo luminoso suave
+      const radius = 84 + norm * 16;
+      const grad = ctx.createRadialGradient(cx, cy, 76, cx, cy, radius + 12);
+      grad.addColorStop(0, accent);
+      grad.addColorStop(1, 'transparent');
+      ctx.fillStyle = grad;
+      ctx.globalAlpha = 0.35 + norm * 0.45;
+      ctx.beginPath();
+      ctx.arc(cx, cy, radius + 12, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.globalAlpha = 1;
+    } else if (fxMode === 1) {
+      // Aura 2: Anel de energia suave
+      const radius = 86 + norm * 14;
+      ctx.strokeStyle = accent;
+      ctx.lineWidth = 4 + norm * 4;
+      ctx.shadowBlur = 14 + norm * 12;
+      ctx.shadowColor = accent;
+      ctx.beginPath();
+      ctx.arc(cx, cy, radius, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.shadowBlur = 0;
+    } else if (fxMode === 2) {
+      // Aura 3 (Premium): Dupla aura pulsante
+      const bass = (dataArray[1] || 0) / 255;
+      ctx.strokeStyle = accent;
+      ctx.lineWidth = 3;
+      ctx.shadowBlur = 18;
+      ctx.shadowColor = accent;
+      ctx.beginPath();
+      ctx.arc(cx, cy, 85 + bass * 18, 0, Math.PI * 2);
+      ctx.stroke();
+
+      ctx.strokeStyle = '#ffffff';
+      ctx.lineWidth = 1.5;
+      ctx.globalAlpha = 0.6;
+      ctx.beginPath();
+      ctx.arc(cx, cy, 92 + bass * 10, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.globalAlpha = 1;
+      ctx.shadowBlur = 0;
+    }
+  }
+
+  discArea.addEventListener('click', () => {
+    const maxFx = isPremium ? 3 : 2;
+    fxMode = (fxMode + 1) % maxFx;
+    const names = ['Suave', 'Energia', 'Dupla (Premium)'];
+    fxLabel.textContent = `Aura: ${names[fxMode]} (toca no disco p/ mudar)`;
+  });
+
+  // Abrir/Fechar Painéis
+  function togglePanel(targetPanel, targetBtn) {
+    const isOpen = targetPanel.classList.contains('open');
+    [panelEq, panelPlaylist, panelThemes].forEach(p => p.classList.remove('open'));
+    [btnEq, btnPlaylist, btnThemes].forEach(b => b.classList.remove('active'));
+    if (!isOpen) {
+      targetPanel.classList.add('open');
+      targetBtn.classList.add('active');
+    }
+  }
+  btnEq.addEventListener('click', () => togglePanel(panelEq, btnEq));
+  btnPlaylist.addEventListener('click', () => togglePanel(panelPlaylist, btnPlaylist));
+  btnThemes.addEventListener('click', () => togglePanel(panelThemes, btnThemes));
+
+  // Carregar Músicas
+  fileInput.addEventListener('change', (e) => {
+    const files = Array.from(e.target.files);
+    if (!files.length) return;
+    files.forEach(file => {
+      playlist.push({ name: file.name.replace(/\.[^/.]+$/, ''), url: URL.createObjectURL(file) });
+    });
+    renderPlaylist();
+    if (currentIndex === -1) loadTrack(0, true);
+  });
+
+  function renderPlaylist() {
+    listCount.textContent = playlist.length;
+    playlistContainer.innerHTML = '';
+    playlist.forEach((track, idx) => {
+      const div = document.createElement('div');
+      div.className = 'playlist-item' + (idx === currentIndex ? ' active' : '');
+      div.innerHTML = `<span style="display:flex; align-items:center;"><span class="led-dot"></span>${idx + 1}. ${track.name}</span><span>${idx === currentIndex ? '▶' : ''}</span>`;
+      div.addEventListener('click', () => loadTrack(idx, true));
+      playlistContainer.appendChild(div);
+    });
+  }
+
+  function loadTrack(index, autoPlay = false) {
+    if (index < 0 || index >= playlist.length) return;
+    currentIndex = index;
+    audio.src = playlist[index].url;
+    trackTitle.textContent = playlist[index].name;
+    trackSub.textContent = `Faixa ${index + 1} de ${playlist.length}`;
+    renderPlaylist();
+    if (autoPlay) playAudio();
+  }
+
+  function playAudio() {
+    if (!playlist.length) return;
+    initAudioEngine();
+    if (audioCtx.state === 'suspended') audioCtx.resume();
+    audio.play();
+    btnPlay.textContent = '⏸';
+    disc.classList.add('playing');
+  }
+
+  function pauseAudio() {
+    audio.pause();
+    btnPlay.textContent = '▶';
+    disc.classList.remove('playing');
+  }
+
+  btnPlay.addEventListener('click', () => audio.paused ? playAudio() : pauseAudio());
+  btnNext.addEventListener('click', () => playlist.length && loadTrack((currentIndex + 1) % playlist.length, true));
+  btnPrev.addEventListener('click', () => playlist.length && loadTrack((currentIndex - 1 + playlist.length) % playlist.length, true));
+
+  btnRepeat.addEventListener('click', () => {
+    repeatMode = (repeatMode + 1) % 3;
+    btnRepeat.textContent = repeatMode === 2 ? '🔂' : '🔁';
+    btnRepeat.classList.toggle('mode-active', repeatMode > 0);
+  });
+
+  audio.addEventListener('ended', () => {
+    if (repeatMode === 2) { audio.currentTime = 0; playAudio(); }
+    else if (repeatMode === 1) loadTrack((currentIndex + 1) % playlist.length, true);
+    else if (currentIndex + 1 < playlist.length) loadTrack(currentIndex + 1, true);
+    else pauseAudio();
+  });
+
+  // Volume
+  volumeSlider.addEventListener('input', (e) => {
+    const val = parseFloat(e.target.value);
+    audio.volume = val;
+    volumePct.textContent = `${Math.round(val * 100)}%`;
+  });
+
+  // Progresso
+  function fmt(sec) {
+    if (isNaN(sec)) return '0:00';
+    return `${Math.floor(sec / 60)}:${Math.floor(sec % 60).toString().padStart(2, '0')}`;
+  }
+  audio.addEventListener('timeupdate', () => {
+    if (!audio.duration) return;
+    seekSlider.value = (audio.currentTime / audio.duration) * 100;
+    currentTimeEl.textContent = fmt(audio.currentTime);
+    durationTimeEl.textContent = fmt(audio.duration);
+  });
+  seekSlider.addEventListener('input', () => {
+    if (audio.duration) audio.currentTime = (seekSlider.value / 100) * audio.duration;
+  });
+
+  // Equalizador
+  function bindEq(id, valId, getFilter) {
+    document.getElementById(id).addEventListener('input', (e) => {
+      document.getElementById(valId).textContent = `${e.target.value}dB`;
+      const f = getFilter();
+      if (f) f.gain.value = e.target.value;
+    });
+  }
+  bindEq('eq-low', 'val-low', () => lowFilter);
+  bindEq('eq-mid', 'val-mid', () => midFilter);
+  bindEq('eq-high', 'val-high', () => highFilter);
+  document.getElementById('eq-reset').addEventListener('click', () => {
+    ['low', 'mid', 'high'].forEach(b => {
+      document.getElementById(`eq-${b}`).value = 0;
+      document.getElementById(`val-${b}`).textContent = '0dB';
+    });
+    if (lowFilter) lowFilter.gain.value = 0;
+    if (midFilter) midFilter.gain.value = 0;
+    if (highFilter) highFilter.gain.value = 0;
+  });
+
+  // ================= TEMAS & UI PREMIUM =================
+  const themeCards = document.querySelectorAll('.theme-card');
+  const premiumStatusBadge = document.getElementById('premium-status-badge');
+
+  function applyPremiumUI() {
+    isPremium = isDevicePremium();
+    document.body.classList.toggle('is-premium', isPremium);
+    premiumStatusBadge.textContent = isPremium ? 'Plano: Premium ✓' : 'Plano: Básico';
+    themeCards.forEach(card => {
+      if (card.dataset.premium === 'true') {
+        card.querySelector('.lock-tag').textContent = isPremium ? 'Desbloqueado' : '🔒 Premium';
+      }
+    });
+    if (!isPremium && fxMode === 2) {
+      fxMode = 0;
+      fxLabel.textContent = 'Aura: Suave (toca no disco p/ mudar)';
+    }
+    if (!isPremium) {
+      document.body.classList.remove('theme-neon', 'theme-gold', 'theme-cyber');
+    }
+  }
+  applyPremiumUI();
+
+  themeCards.forEach(card => {
+    card.addEventListener('click', () => {
+      const isCardPremium = card.dataset.premium === 'true';
+      if (isCardPremium && !isPremium) {
+        alert('Tema Premium bloqueado! Envia o comprovativo abaixo para o ADM aprovar este aparelho.');
+        return;
+      }
+      const cls = card.dataset.theme === 'default' ? '' : card.dataset.theme;
+      document.body.className = (isPremium ? 'is-premium ' : '') + cls;
+      themeCards.forEach(c => c.classList.remove('active'));
+      card.classList.add('active');
+    });
+  });
+
+  // ================= ENVIO DE COMPROVATIVO =================
+  document.getElementById('btn-send-proof').addEventListener('click', () => {
+    const msg = document.getElementById('pay-msg').value.trim();
+    const fileInputImg = document.getElementById('pay-screenshot');
+    const feedback = document.getElementById('proof-feedback');
+
+    if (!msg && !fileInputImg.files.length) {
+      feedback.textContent = 'Escreve o nome ou anexa o screenshot do pagamento.';
+      return;
+    }
+
+    const saveReq = (imgData) => {
+      const reqs = JSON.parse(localStorage.getItem(REQUESTS_KEY) || '[]');
+      reqs.push({
+        id: Date.now(),
+        deviceId,
+        msg: msg || 'Sem nota',
+        img: imgData || '',
+        status: 'pendente',
+        date: new Date().toLocaleString()
+      });
+      localStorage.setItem(REQUESTS_KEY, JSON.stringify(reqs));
+      feedback.textContent = 'Comprovativo enviado! Aguarda a aprovação do ADM.';
+      document.getElementById('pay-msg').value = '';
+      fileInputImg.value = '';
+    };
+
+    if (fileInputImg.files.length) {
+      const reader = new FileReader();
+      reader.onload = (ev) => saveReq(ev.target.result);
+      reader.readAsDataURL(fileInputImg.files[0]);
+    } else {
+      saveReq('');
+    }
+  });
+
+  // ================= PAINEL OCULTO ADM (6 cliques no ©) =================
+  let copyrightClicks = 0;
+  let copyrightTimer;
+  const admOverlay = document.getElementById('adm-overlay');
+  const admLoginView = document.getElementById('adm-login-view');
+  const admDashboardView = document.getElementById('adm-dashboard-view');
+
+  document.getElementById('adm-trigger').addEventListener('click', () => {
+    copyrightClicks++;
+    clearTimeout(copyrightTimer);
+    copyrightTimer = setTimeout(() => { copyrightClicks = 0; }, 2500);
+    if (copyrightClicks >= 6) {
+      copyrightClicks = 0;
+      admOverlay.classList.add('open');
+      admLoginView.style.display = 'block';
+      admDashboardView.style.display = 'none';
+      document.getElementById('adm-pin-input').value = '';
+      document.getElementById('adm-login-error').textContent = '';
+    }
+  });
+
+  document.getElementById('btn-close-adm').addEventListener('click', () => {
+    admOverlay.classList.remove('open');
+  });
+
+  document.getElementById('btn-adm-login').addEventListener('click', () => {
+    const entered = document.getElementById('adm-pin-input').value;
+    const savedPin = localStorage.getItem(PIN_KEY) || DEFAULT_PIN;
+    if (entered === savedPin) {
+      admLoginView.style.display = 'none';
+      admDashboardView.style.display = 'block';
+      renderAdmRequests();
+    } else {
+      document.getElementById('adm-login-error').textContent = 'PIN incorreto.';
+    }
+  });
+
+  function renderAdmRequests() {
+    const container = document.getElementById('adm-requests-list');
+    const reqs = JSON.parse(localStorage.getItem(REQUESTS_KEY) || '[]');
+    if (!reqs.length) {
+      container.innerHTML = '<div style="font-size:11px; color:#777;">Nenhum pedido pendente.</div>';
+      return;
+    }
+    container.innerHTML = '';
+    reqs.forEach((req, idx) => {
+      const card = document.createElement('div');
+      card.className = 'adm-req-card';
+      card.innerHTML = `
+        <div><strong>Aparelho:</strong> ${req.deviceId}</div>
+        <div><strong>Nota:</strong> ${req.msg}</div>
+        <div style="color:#aaa;">${req.date} • Estado: <strong style="color:${req.status === 'aprovado' ? '#1db954' : '#f5c518'}">${req.status}</strong></div>
+        ${req.img ? `<img src="${req.img}" alt="Comprovativo">` : ''}
+        ${req.status !== 'aprovado' ? `<button class="icon-btn" style="width:100%; margin-top:8px; background:var(--accent); color:#000;" onclick="approveRequest(${idx})">Aprovar e Desbloquear</button>` : ''}
+      `;
+      container.appendChild(card);
+    });
+  }
+
+  window.approveRequest = function(index) {
+    const reqs = JSON.parse(localStorage.getItem(REQUESTS_KEY) || '[]');
+    const target = reqs[index];
+    if (!target) return;
+    target.status = 'aprovado';
+    localStorage.setItem(REQUESTS_KEY, JSON.stringify(reqs));
+
+    const approved = getApprovedDevices();
+    if (!approved.includes(target.deviceId)) {
+      approved.push(target.deviceId);
+      localStorage.setItem(PREMIUM_KEY, JSON.stringify(approved));
+    }
+    applyPremiumUI();
+    renderAdmRequests();
+  };
+
+  document.getElementById('btn-adm-lock-premium').addEventListener('click', () => {
+    const approved = getApprovedDevices().filter(id => id !== deviceId);
+    localStorage.setItem(PREMIUM_KEY, JSON.stringify(approved));
+    applyPremiumUI();
+  });
+
+  // Botão secreto de 4 cliques para habilitar/desabilitar troca de PIN
+  let pinSecretClicks = 0;
+  let pinSecretTimer;
+  const pinChangeBox = document.getElementById('pin-change-box');
+
+  document.getElementById('pin-toggle-secret').addEventListener('click', () => {
+    pinSecretClicks++;
+    clearTimeout(pinSecretTimer);
+    pinSecretTimer = setTimeout(() => { pinSecretClicks = 0; }, 2000);
+    if (pinSecretClicks >= 4) {
+      pinSecretClicks = 0;
+      pinChangeBox.style.display = pinChangeBox.style.display === 'none' ? 'block' : 'none';
+    }
+  });
+
+  document.getElementById('btn-save-new-pin').addEventListener('click', () => {
+    const newPin = document.getElementById('new-pin-input').value.trim();
+    if (newPin.length !== 12 || !/^\d{12}$/.test(newPin)) {
+      alert('O novo PIN deve ter exatamente 12 dígitos numéricos.');
+      return;
+    }
+    localStorage.setItem(PIN_KEY, newPin);
+    document.getElementById('new-pin-input').value = '';
+    pinChangeBox.style.display = 'none';
+    alert('PIN alterado com sucesso!');
+  });
+</script>
+</body>
+</html>
